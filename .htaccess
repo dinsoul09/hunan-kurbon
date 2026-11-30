@@ -1,0 +1,48 @@
+# Настройки для хостинга на Apache (большинство виртуальных хостингов).
+# На nginx этот файл не действует — см. DEPLOY.md.
+
+Options -Indexes
+DirectoryIndex index.php
+AddDefaultCharset UTF-8
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Принудительный HTTPS. Раскомментировать ПОСЛЕ того, как на хостинге включён SSL-сертификат.
+  # RewriteCond %{HTTPS} off
+  # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # Старые адреса статичного макета → новые страницы
+  RewriteRule ^index\.html$ / [L,R=301]
+  RewriteRule ^project\.html$ /project.php?slug=silk-road [L,R=301]
+  RewriteRule ^login\.html$ /admin/login.php [L,R=301]
+  RewriteRule ^admin\.html$ /admin/requests.php [L,R=301]
+
+  # Служебные папки и файлы закрыты для посетителей
+  RewriteRule ^(lib|partials|tools|database|storage)(/|$) - [F,L]
+  # Скрытые файлы (.git, .env...) закрыты, кроме .well-known — через неё Let's Encrypt выдаёт SSL
+  RewriteRule (^|/)\.(?!well-known/) - [F,L]
+  RewriteRule ^config(\.local|\.example)?\.php$ - [F,L]
+</IfModule>
+
+<FilesMatch "\.(sql|md|log|docx|pdf)$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>
+
+# Кеш картинок, шрифтов и видео в браузере (CSS и JS обновляются через ?v=)
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/jpeg "access plus 30 days"
+  ExpiresByType image/svg+xml "access plus 30 days"
+  ExpiresByType video/mp4 "access plus 30 days"
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType text/css "access plus 7 days"
+  ExpiresByType application/javascript "access plus 7 days"
+</IfModule>
